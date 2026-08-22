@@ -22,40 +22,39 @@ Die Ordnerstruktur schaut wie folgt aus:
 ```md
 georg_at_home
 ├── ...
-├── Makefile
+├── projectctl.bash
 └── software
     ├── docker_base_image
     │   └── compose.yaml
-    ├── pkg_demo1
+    ├── pkg_barebones
     │   ├── README.md
     │   ├── Dockerfile
-    │   ├── compose.yaml
-    │   ├── config
-    │   │   └── demo1.launch.py
-    │   └── demo_node
-    │       ├── package.xml
-    │       ├── README.md
-    │       └── ...
-    └── pkg_demo2
+    │   └── compose.yaml
+    └── pkg_mit_allem
         ├── README.md
         ├── compose.yaml
-        └── config
-            ├── demo2.launch.py
-            └── __pycache__  /* diesen Ordner ignorieren, löschen erlaubt */
-                └──...
+        ├── config
+        │   ├── demo2.launch.py
+        │   └── __pycache__  /* diese Ordner ignorieren, löschen erlaubt */
+        │       └──...
+        └── ros_node
+            ├── package.xml
+            ├── README.md
+            └── ...
 ```
-Hier sind 2 Pakete: demo1 & demo2, plus das systemrelevante docker_base_image.  
+Hier sind 2 Pakete: barebones & mit_allem, plus das systemrelevante docker_base_image.  
 
 - Nötig für ein Paket ist nur die `compose.yaml`.  
   In ihr wird ein (oder mehrere) Container beschrieben.  
 - Eine README.md ist stark empfohlen, damit andere lesen können was das Paket überhaupt macht.
-- Als Konvention sollen alle ROS Nodes bei container build-time integriert werden (colcon build),  
+- Als Konvention sollen alle ROS Nodes bei container build-time integriert werden (docker build // colcon build),  
   alles was zu run-time benötigt wird (Parameter, Launchfiles, ...) kommt in einen `config` Ordner, der read-only als `/config` in den container gemountet wird.
 
 > [!IMPORTANT]
-> Die `Makefile` im georg_at_home Ordner soll verwendet werden um alle Projekte zu verwalten,  
+> Die `projectctl.bash` im georg_at_home Ordner soll verwendet werden um alle Projekte zu verwalten,  
 > und bedient sich wie docker compose:  
 > man `cd`-e in den georg_at_home Ordner kann nun machen:
-> `make up` `make build` `make down` `make stop` `make check_pkgs`
+> `./projectctl.bash up` `./projectctl.bash down` `./projectctl.bash build` `./projectctl.bash logs` und weitere (schau mit `./projectctl.bash help`)
 
-In dem Tutorial [Creating a package](./creating_a_package.md) wird schritt für schritt anhand eines Beispiels ein Paket erstellt.
+> [!TIP]
+> In dem Tutorial [Creating a package](./creating_a_package.md) wird schritt für schritt anhand Beispiele ein Paket erstellt.
