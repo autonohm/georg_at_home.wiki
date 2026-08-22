@@ -7,7 +7,8 @@ In diesem Tutorial wird schritt für schritt ein Beispiel Paket für georg_at_ho
 > :information_source:  Lazygit auf Ubuntu ≤ 25.04 → [Anleitung](https://github.com/jesseduffield/lazygit#debian-and-ubuntu)  
 > Lazygit ist *optional* -  wird verwendet weil Git commands diktieren/merken kacke ist :(
 
-
+> [!NOTE]
+> Alle Schritte sind im [pkg_tutorial](https://github.com/autonohm/georg_at_home/tree/pkg_tutorial) Branch dieses Repos einsehbar.
 
 ## 00 Setup
 Zunächst holen wir uns das Repo:  
@@ -16,7 +17,6 @@ Zunächst holen wir uns das Repo:
 git clone https://github.com/autonohm/georg_at_home.git
 cd georg_at_home
 ```
-
 
 Dann müssen wir git sagen wer wir sind, dafür:
 ```
@@ -34,11 +34,16 @@ gh auth login
 Und dem Anmeldevorgang folgen.  
 Wir sind auf `GitHub.com`, wollen `HTTPS`, und nutzen `web browser`
 
+(optional) Dann richten wir autocomplete für das `projectctl.bash` Skript ein.
+```
+./projectctl.bash install_completion
+source ~/.bashrc
+```
 
 Als letztes builden wir das base Image für alle Container.  
 Dieses Image baut auf das offizielle ROS Image auf, und enthält häufig gebrauchte Software für alle unserer Pakete.
 ```
-make build_base_image
+./projectctl.bash build_base_image
 ```
 
 ## 01 Das erste Paket 
@@ -70,6 +75,9 @@ Jetzt erstellen wir die Ordnerstruktur.
 mkdir software/pkg_tutorial
 ```
 Öffne einen neuen Tab, und `cd`-e zu dem neuen Ordner.
+```
+cd software/pkg_tutorial
+```
 
 Nun erstellen wir die `docker-compose.yaml`
 ```
@@ -91,59 +99,74 @@ docker compose up
 Wenn alles bislang geklappt hat kommt jetzt das bekannte "publishing ..."  
 Fertig zugeschaut? Würge den Container mit `STRG+C` ab.
 
+Um das ganze in Git zu committen wieder `lazygit` öffnen (geht in allen georg_at_home Ordnern).  
+Dann Auf Schaltfläche 2: "Files" navigieren  
+Mit den Pfeiltasten oder `j` und `k` die zu committenden Dateien anfahren und mit `LEERTASTE` auswählen.  
+Danach auf `c` für commit drücken, und einen Titel (und Beschreibung) angeben.  
+Mit `TAB` zwischen den beiden Feldern wechseln, und im Titelfeld mit `ENTER` absenden.
+Commit ist fertig!
+<img width="1979" height="842" alt="image" src="https://github.com/user-attachments/assets/baf66464-cd66-4ff9-adcd-6031d09f738c" />
+
+Das war äquivalent zu den git commands:
+```
+git add software/pkg_tutorial/docker-compose.yaml
+git commit --message="01 Das erste Paket"
+```
 
 ## 02 verwaltetes Starten
 In georg_at_home sind mehr als nur ein Paket, wie können wir sie alle auf einmal starten?  
 Dafür gibt es die Makefile im georg_at_home Ordner.  
-Für diese Demonstration wollen wir aber nur unser Demo Paket starten. Also disablen wir alle anderen.
+Für dieses Tutorial wollen wir aber nur unser Demo Paket starten. Also disablen wir alle anderen.
 
 Im ersten Tab, führe aus:
 ```
-make check_pkgs 
+./projectctl.bash check_pkgs
 ```
 Wir erwarten etwas wie das hier:  
 <img width="807" height="101" alt="image" src="https://github.com/user-attachments/assets/b6ac543e-b78f-446f-b989-a469fdfc26bf" />  
 Kopiere die "found pkgs", es kann gut sein dass die Liste bei dir durch neue Pakete länger ist.
 
-Nun Öffne die Makefile:
+Nun Öffne die "projectctl.bash":
 ```
-nano Makefile
+nano projectctl.bash
 ```
 
 Wir haben es auf diesen Teil abgesehen:
-```makefile
-#skip_packages = drive examples
-skip_packages = 
+```bash
+#SKIP_PACKAGES=("drive" "examples")
+SKIP_PACKAGES=( )
 ```
 ändere ihn sodass steht:
-```makefile
-skip_packages = drive examples <weitere found pkgs>
-#skip_packages = 
+```bash
+SKIP_PACKAGES=("drive" "examples" "<weitere Pakete>")
+SKIP_PACKAGES=( )
 ```
+Danach speichern und schließeb
 
-Nun erwarten wir etwas wie das hier:  
+Nun erwarten wir aus `./projectctl.bash check_pkgs` etwas wie das hier:  
 <img width="778" height="154" alt="image" src="https://github.com/user-attachments/assets/a6eb6706-74a3-4b9d-8596-7db2ce0e39b5" />
 
 Tobe dich nun mit den Verwaltungsfunktionen aus!
 ```
-make build
-make up
-make down
-make stop
-make up_wlog
+./projectctl.bash help
+./projectctl.bash up
+./projectctl.bash down
+./projectctl.bash build
+./projectctl.bash start
+./projectctl.bash stop
+./projectctl.bash logs # nur bei laufendem Container
+./projectctl.bash logs tutorial # nur bei laufendem Container
 ```
 
-> [!INFO]
-> `make up` lässt die container im Hintergrund laufen,
-> `make up_wlog` klinkt sich in ihren Log ein
-
+> [!IMPORTANT]
+> Nicht vergessen zu committen!
 
 ## 03 Extra Software
-Nun wollen wir eine weiteres ROS paket mit apt in den container installieren.  
+Nun wollen wir eine weiteres ROS Paket mit apt in den container installieren.  
 Dies wollen wir bei build-time machen, damit dies im Image eingebacken ist und nicht bei jedem container-start gemacht werden muss.
 Dazu werden wir eine Dockerfile mit weiteren Bauanleitungen für das Image verfassen.
 
-Erstelle die Datei "Dockerfile" im pkg_tutorial Ordner (2. Tab):
+Erstelle die Datei "Dockerfile" im pkg_tutorial Ordner:
 ```dockerfile
 FROM georg-ros:humble
 
@@ -171,12 +194,12 @@ services:
     command: 'ros2 run examples_rclcpp_minimal_publisher publisher_member_function'
 ```
 
-Im georg_at_home Ordner (1. Tab), mache nun `make up_wlog`.  
+Im georg_at_home Ordner, mache nun `./projectctl.bash up`.  
 Docker wird jetzt das Image automatisch builden und starten.
 
 <img width="1141" height="310" alt="image" src="https://github.com/user-attachments/assets/86726d13-c8be-499d-bc8e-a8ca8ce6b7e4" />
 
-Das Verzeichnis schaut jetzt so aus:
+Das Verzeichnis schaut an diesem Punkt so aus:
 ```console
 $ tree software/pkg_tutorial/
 software/pkg_tutorial/
@@ -186,6 +209,8 @@ software/pkg_tutorial/
 1 directory, 2 files
 ```
 
+> [!IMPORTANT]
+> Nicht vergessen zu committen!
 
 ## 04 Eigener Code
 Nun wollen wir unseren eigenen Node coden.  
@@ -193,7 +218,7 @@ Wir wollen ihn mit `colcon build` ins Image backen.
 Hierfür kopieren wir das ROS tutorial: [Writing-A-Simple-Py-Publisher-And-Subscriber](https://docs.ros.org/en/humble/Tutorials/Beginner-Client-Libraries/Writing-A-Simple-Py-Publisher-And-Subscriber.html)
 
 Folge dem Tutorial bis **vor** Schritt 4: "Build and Run",
-in dem pkg_tutorial Ordner.  
+im pkg_tutorial Ordner.  
 Wenn du fertig bist sollte die Struktur wie folgt aussehen:
 ```
 software/pkg_tutorial/
@@ -253,18 +278,22 @@ services:
     command: 'ros2 run py_pubsub talker'
 ```
 
-dann zurück zum georg_at_home Ordner (Tab 1)  
+dann zurück zum georg_at_home Ordner
 und einen Rebuild des images triggern. Danach starten.
 ```
-make build
-make up_wlog
+./projectctl.bash build
+./projectctl.bash up
+./projectctl.bash logs tutorial
 ```
+
+> [!IMPORTANT]
+> Nicht vergessen zu committen!
 
 ## 05 Eigene Launchfile
 In der Regel wollen wir mehr als nur einen ROS Node in unserem Paket starten.  
 Hierfür integrieren wir eine Launchfile.
 
-dafür erstellen wir in unserem Paket ein neuen Ordner: config.  
+dafür erstellen wir in unserem Paket ein neuen Ordner: `config/`.  
 Hierfür wieder in den pkg_tutorial Ordner zurück (Tab 2)
 ```
 mkdir config
@@ -314,7 +343,7 @@ software/pkg_tutorial/
 ```
 
 
-Die Konfiguration des Containers muss den Neuen Ordner befassen:
+Die Compose des Containers muss den Neuen Ordner und Launchfile befassen:
 ```yaml
 services:
   tutorial:
@@ -329,12 +358,17 @@ services:
     command: 'ros2 launch /config/pubsub.launch.py'
 ```
 - `privileged: true` ist nötig weil Programme im Container sonst keine (lese)-Berechtigungen auf die Dateien haben
-- `init: true` ermöglicht, dass der abwürge-command über den container an die Launchfile übertragen wird. Ohne gibt es kein clean shutdown.
+- `init: true` ermöglicht, dass das abwürgen über den container an die Launchfile übertragen wird. Ohne gibt es kein clean shutdown.
 
 dann wieder zurück zu georg_at_home und 
 ```
-make up_wlog
+./projectctl.bash down # sauber neu starten
+./projectctl.bash up
+./projectctl.bash logs tutorial
 ```
+
+> [!IMPORTANT]
+> Nicht vergessen zu committen!
 
 ## 06 Pushen auf github
 Kommt noch - Permissions fehlen :)
