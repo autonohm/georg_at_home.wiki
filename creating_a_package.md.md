@@ -1,0 +1,346 @@
+In diesem Tutorial wird schritt für schritt ein Beispiel Paket für georg_at_home erstellt.
+
+> Es wird davon ausgegangen, dass eine Linux-Umgebung (zb Ubuntu oder WSL) **mit funktionierender Docker Installation** verwendet wird.  
+> Zudem sollen die Pakete `sudo apt install nano make git tree lazygit`  
+> und das Paket `gh` [Anleitung](https://github.com/cli/cli/blob/trunk/docs/install_linux.md#debian)  
+>
+> :information_source:  Lazygit auf Ubuntu ≤ 25.04 → [Anleitung](https://github.com/jesseduffield/lazygit#debian-and-ubuntu)  
+> Lazygit ist *optional* -  wird verwendet weil Git commands diktieren/merken kacke ist :(
+
+
+
+## 00 Setup
+Zunächst holen wir uns das Repo:  
+> `cd` gerne zuvor in einen beliebigen Ordner, je nach deiner Organisationsweise.
+```
+git clone https://github.com/autonohm/georg_at_home.git
+cd georg_at_home
+```
+
+
+Dann müssen wir git sagen wer wir sind, dafür:
+```
+git config --global user.name "Sam 'snaens' Pelz"
+git config --global user.email "snaens@snaens.net"
+```
+Name und Email natürlich personalisieren!  
+> Das `--global` kann weggelassen werden. Damit gelten die Änderungen nur für dieses Repo / diesen Ordner.
+
+
+Und für später werden wir die push-Berechtigungen auf das Repo brauchen:
+```
+gh auth login
+```
+Und dem Anmeldevorgang folgen.  
+Wir sind auf `GitHub.com`, wollen `HTTPS`, und nutzen `web browser`
+
+
+Als letztes builden wir das base Image für alle Container.  
+Dieses Image baut auf das offizielle ROS Image auf, und enthält häufig gebrauchte Software für alle unserer Pakete.
+```
+make build_base_image
+```
+
+## 01 Das erste Paket 
+Jetzt machen wir unseren eigenen Branch.  
+Den Branch werden wir später auf Github pushen, daher bitte etwas einzigartiges (zb den Nutzernamen) verwenden.
+
+Öffne nun  
+```
+lazygit
+```
+
+> [!TIP]
+> In der untersten Zeile stehen hilfreiche Tipps, und die Tasten für die häufigsten Funktionen
+
+Drücke `ENTER` um die wilkommensnachricht zu schließen.  
+Drücke nun die `3` oder mehrfach `TAB` um zu "Local branches" zu kommen und danach `n` für "New branch".  
+Gebe nun einen Branch-Namen ein, beende die Eingabe mit `ENTER`.  
+<img width="740" height="385" alt="image" src="https://github.com/user-attachments/assets/9aad7297-3474-4f2b-9497-60b5f2e7c2b6" />  
+Glückwunsch! Du hast einen Branch erstellt.  
+Schließe nun lazygit mit `q`.  
+
+> Das war äquivalent zu den git commands:
+>
+>     git branch snaens/pkg_tutorial
+>     git checkout snaens/pkg_tutorial
+
+Jetzt erstellen wir die Ordnerstruktur.  
+```
+mkdir software/pkg_tutorial
+```
+Öffne einen neuen Tab, und `cd`-e zu dem neuen Ordner.
+
+Nun erstellen wir die `docker-compose.yaml`
+```
+nano docker-compose.yaml
+```
+
+rein kommt:
+```yaml
+services:
+  tutorial:
+    image: georg-ros:humble
+    command: 'ros2 topic pub /hello std_msgs/msg/String "data: hello world"'
+```
+
+Na dann probieren wir es aus!
+```
+docker compose up
+```
+Wenn alles bislang geklappt hat kommt jetzt das bekannte "publishing ..."  
+Fertig zugeschaut? Würge den Container mit `STRG+C` ab.
+
+
+## 02 verwaltetes Starten
+In georg_at_home sind mehr als nur ein Paket, wie können wir sie alle auf einmal starten?  
+Dafür gibt es die Makefile im georg_at_home Ordner.  
+Für diese Demonstration wollen wir aber nur unser Demo Paket starten. Also disablen wir alle anderen.
+
+Im ersten Tab, führe aus:
+```
+make check_pkgs 
+```
+Wir erwarten etwas wie das hier:  
+<img width="807" height="101" alt="image" src="https://github.com/user-attachments/assets/b6ac543e-b78f-446f-b989-a469fdfc26bf" />  
+Kopiere die "found pkgs", es kann gut sein dass die Liste bei dir durch neue Pakete länger ist.
+
+Nun Öffne die Makefile:
+```
+nano Makefile
+```
+
+Wir haben es auf diesen Teil abgesehen:
+```makefile
+#skip_packages = drive examples
+skip_packages = 
+```
+ändere ihn sodass steht:
+```makefile
+skip_packages = drive examples <weitere found pkgs>
+#skip_packages = 
+```
+
+Nun erwarten wir etwas wie das hier:  
+<img width="778" height="154" alt="image" src="https://github.com/user-attachments/assets/a6eb6706-74a3-4b9d-8596-7db2ce0e39b5" />
+
+Tobe dich nun mit den Verwaltungsfunktionen aus!
+```
+make build
+make up
+make down
+make stop
+make up_wlog
+```
+
+> [!INFO]
+> `make up` lässt die container im Hintergrund laufen,
+> `make up_wlog` klinkt sich in ihren Log ein
+
+
+## 03 Extra Software
+Nun wollen wir eine weiteres ROS paket mit apt in den container installieren.  
+Dies wollen wir bei build-time machen, damit dies im Image eingebacken ist und nicht bei jedem container-start gemacht werden muss.
+Dazu werden wir eine Dockerfile mit weiteren Bauanleitungen für das Image verfassen.
+
+Erstelle die Datei "Dockerfile" im pkg_tutorial Ordner (2. Tab):
+```dockerfile
+FROM georg-ros:humble
+
+WORKDIR /ws
+
+
+RUN apt-get update && apt-get install --no-install-recommends -y \
+    ros-humble-examples-rclcpp-minimal-subscriber \
+    ros-humble-examples-rclcpp-minimal-publisher \
+    && rm -rf /var/lib/apt/lists/*
+
+
+ENTRYPOINT ["/ros_entrypoint.sh"]
+CMD ["bash"]
+```
+
+Und modifiziere die "docker-compose.yaml":
+```
+services:
+  tutorial:
+    image: tutorial
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    command: 'ros2 run examples_rclcpp_minimal_publisher publisher_member_function'
+```
+
+Im georg_at_home Ordner (1. Tab), mache nun `make up_wlog`.  
+Docker wird jetzt das Image automatisch builden und starten.
+
+<img width="1141" height="310" alt="image" src="https://github.com/user-attachments/assets/86726d13-c8be-499d-bc8e-a8ca8ce6b7e4" />
+
+Das Verzeichnis schaut jetzt so aus:
+```console
+$ tree software/pkg_tutorial/
+software/pkg_tutorial/
+├── docker-compose.yaml
+└── Dockerfile
+
+1 directory, 2 files
+```
+
+
+## 04 Eigener Code
+Nun wollen wir unseren eigenen Node coden.  
+Wir wollen ihn mit `colcon build` ins Image backen.  
+Hierfür kopieren wir das ROS tutorial: [Writing-A-Simple-Py-Publisher-And-Subscriber](https://docs.ros.org/en/humble/Tutorials/Beginner-Client-Libraries/Writing-A-Simple-Py-Publisher-And-Subscriber.html)
+
+Folge dem Tutorial bis **vor** Schritt 4: "Build and Run",
+in dem pkg_tutorial Ordner.  
+Wenn du fertig bist sollte die Struktur wie folgt aussehen:
+```
+software/pkg_tutorial/
+├── docker-compose.yaml
+├── Dockerfile
+└── py_pubsub
+    ├── LICENSE
+    ├── package.xml
+    ├── py_pubsub
+    │   ├── __init__.py
+    │   ├── publisher_member_function.py
+    │   └── subscriber_member_function.py
+    ├── resource
+    │   └── py_pubsub
+    ├── setup.cfg
+    ├── setup.py
+    └── test
+        └── ...
+```
+
+Danach brauchen wir wieder die Dockerfile.  
+Die muss wie folgt ausgebaut werden:
+```dockerfile
+FROM georg-ros:humble
+
+WORKDIR /ws
+
+
+RUN apt-get update && apt-get install --no-install-recommends -y \
+    ros-humble-examples-rclcpp-minimal-subscriber \
+    ros-humble-examples-rclcpp-minimal-publisher
+
+# copy directly into ws folder, src folder is optional
+COPY py_pubsub/ src/py_pubsub/
+
+RUN rosdep install --from-paths . --ignore-src -r -y && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN /bin/bash -c "\
+    source /opt/ros/humble/setup.bash && \
+    colcon build --symlink-install \
+    "
+
+
+ENTRYPOINT ["/ros_entrypoint.sh"]
+CMD ["bash"]
+```
+
+Und um unseren Node zu starten noch die "docker-compose.yaml"
+```yaml
+services:
+  tutorial:
+    image: tutorial
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    command: 'ros2 run py_pubsub talker'
+```
+
+dann zurück zum georg_at_home Ordner (Tab 1)  
+und einen Rebuild des images triggern. Danach starten.
+```
+make build
+make up_wlog
+```
+
+## 05 Eigene Launchfile
+In der Regel wollen wir mehr als nur einen ROS Node in unserem Paket starten.  
+Hierfür integrieren wir eine Launchfile.
+
+dafür erstellen wir in unserem Paket ein neuen Ordner: config.  
+Hierfür wieder in den pkg_tutorial Ordner zurück (Tab 2)
+```
+mkdir config
+```
+
+Nun erstellen wir eine Launchfile. Diese kann man in XML, Yaml oder Python schreiben → [Creating-Launch-Files](https://docs.ros.org/en/humble/Tutorials/Intermediate/Launch/Creating-Launch-Files.html)  
+Mit python ist man aber eintschieden flexibler.  
+```
+nano config/pubsub.launch.py
+```
+
+
+Und rein kommt:
+
+```py
+from launch import LaunchDescription
+from launch_ros.actions import Node
+
+
+def generate_launch_description():
+    return LaunchDescription([
+        Node(
+            package='py_pubsub',
+            executable='talker',
+            name='pub',
+            emulate_tty=True,
+        ),
+        Node(
+            package='py_pubsub',
+            executable='listener',
+            name='sub',
+            emulate_tty=True,
+        )
+    ])
+```
+
+
+Das Paket soll nun wie folgt aussehen:
+```
+software/pkg_tutorial/
+├── config
+│   └── pubsub.launch.py
+├── docker-compose.yaml
+├── Dockerfile
+└── py_pubsub
+    ├── ...
+```
+
+
+Die Konfiguration des Containers muss den Neuen Ordner befassen:
+```yaml
+services:
+  tutorial:
+    image: tutorial
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    volumes:      
+      - ./config:/config:ro
+    privileged: true
+    init: true
+    command: 'ros2 launch /config/pubsub.launch.py'
+```
+- `privileged: true` ist nötig weil Programme im Container sonst keine (lese)-Berechtigungen auf die Dateien haben
+- `init: true` ermöglicht, dass der abwürge-command über den container an die Launchfile übertragen wird. Ohne gibt es kein clean shutdown.
+
+dann wieder zurück zu georg_at_home und 
+```
+make up_wlog
+```
+
+## 06 Pushen auf github
+Kommt noch - Permissions fehlen :)
+
+## Tipps
+
+Statt die Makefile zu nutzen kann man zum debuggen genauso gut `docker compose up` usw machen.
+Die Makefile macht das intern genauso, nur halt mit allen Paketen auf einmal.
+
