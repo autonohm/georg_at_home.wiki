@@ -1,3 +1,15 @@
+# TOC
+- [00 Setup](#00-setup)
+- [01 Das erste Paket](#01-das-erste-paket)
+- [02 verwaltetes Starten](#02-verwaltetes-starten)
+- [03 Extra Software](#03-extra-software)
+- [04 Eigener Code](#04-eigener-code)
+- [05 Eigene Launchfile](#05-eigene-launchfile)
+- [06 Pushen auf github](#06-pushen-auf-github)
+- [Tipps](#tipps)
+
+---
+
 In diesem Tutorial wird schritt für schritt ein Beispiel Paket für georg_at_home erstellt.
 
 > Es wird davon ausgegangen, dass eine Linux-Umgebung (zb Ubuntu oder WSL) **mit funktionierender Docker Installation** verwendet wird.  
@@ -194,7 +206,11 @@ services:
     command: 'ros2 run examples_rclcpp_minimal_publisher publisher_member_function'
 ```
 
-Im georg_at_home Ordner, mache nun `./projectctl.bash up`.  
+Im georg_at_home Ordner, mache nun
+```
+./projectctl.bash down
+./projectctl.bash up
+```.  
 Docker wird jetzt das Image automatisch builden und starten.
 
 <img width="1141" height="310" alt="image" src="https://github.com/user-attachments/assets/86726d13-c8be-499d-bc8e-a8ca8ce6b7e4" />
@@ -279,9 +295,10 @@ services:
 ```
 
 dann zurück zum georg_at_home Ordner
-und einen Rebuild des images triggern. Danach starten.
+und einen Rebuild des images triggern. Danach den aten container sauber schießen und neu starten.
 ```
 ./projectctl.bash build
+./projectctl.bash down
 ./projectctl.bash up
 ./projectctl.bash logs tutorial
 ```
@@ -362,7 +379,7 @@ services:
 
 dann wieder zurück zu georg_at_home und 
 ```
-./projectctl.bash down # sauber neu starten
+./projectctl.bash down
 ./projectctl.bash up
 ./projectctl.bash logs tutorial
 ```
@@ -375,6 +392,7 @@ Kommt noch - Permissions fehlen :)
 
 ## Tipps
 
-Statt die Makefile zu nutzen kann man zum debuggen genauso gut `docker compose up` usw machen.
-Die Makefile macht das intern genauso, nur halt mit allen Paketen auf einmal.
+Statt die `projectctl.bash` zu nutzen kann man zum debuggen genauso gut im Paket-Ordner `docker compose up` usw machen.  
+Alle Pakete sind ihre eigene Docker Projekte. 
+Die `projectctl.bash` macht das intern genauso, nur halt mit allen Paketen auf einmal.
 
