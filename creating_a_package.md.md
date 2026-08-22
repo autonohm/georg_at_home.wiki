@@ -6,6 +6,7 @@
 - [04 Eigener Code](#04-eigener-code)
 - [05 Eigene Launchfile](#05-eigene-launchfile)
 - [06 Pushen auf github](#06-pushen-auf-github)
+- [Commits aus altem Repo übernehmen](#commits-aus-altem-repo--bernehmen)
 - [Tipps](#tipps)
 
 ---
@@ -390,8 +391,72 @@ dann wieder zurück zu georg_at_home und
 ## 06 Pushen auf github
 Kommt noch - Permissions fehlen :)
 
-## Tipps
+## Commits aus altem Repo übernehmen
 
+> [!INFO]
+> Unwichtig für alle die kein git in ihrem Paket verwendet haben.
+
+> [!TIP]
+> Ich empfehle zuerst ein Paket mit den Grundlagen in georg_at_home hergestellt zu haben,  
+> und erst danach die ganzen Commits zu übertragen. Sonst kann es sehr wirr werden!
+
+### Altes Repo verlinken
+Im `georg_at_home` Ordner ausführen:
+```sh
+git remote add oldrepo ../<pfad-zu-altem-repo>
+# z.B. git remote add oldrepo ../demorepo
+git remote update  
+```
+So was sollte rauskommen:  
+<img width="607" height="116" alt="image" src="https://github.com/user-attachments/assets/aa8e8b8c-6c6e-4154-8e97-e9a71c746940" />
+
+Danach
+```
+git checkout oldrepo/HEAD
+```
+
+Jetzt sind die alten Commits im neuen Repo drin.
+```
+lazygit
+```
+<img width="741" height="391" alt="image" src="https://github.com/user-attachments/assets/eca09976-5644-46eb-b8e3-92e0c70312c0" />
+
+### Commits übertragen
+In Lazygit auf die Schaltfläche 4 - "Commits" navigieren.  
+Dann mit `SHIFT` + Pfeiltasten alle Commits anwählen  
+und mit `SHIFT` + `c` cherry-picken.
+
+Sollte so aussehen:
+<img width="748" height="489" alt="image" src="https://github.com/user-attachments/assets/45bfe01e-85c5-4b9b-ad2a-e36688678476" />
+
+Jetzt auf die Schaltfläche 3 - "Local Branches" navigieren,  
+und mit `LEERTASTE` zu dem `main` branch wechseln.  
+Nun zurück auf die Schaltfläche 4 - "Commits",
+und mit `SHIFT` + `v` die commits oben rein pasten. Mit `ENTER` bestätigen.
+
+Jetzt sollten die Commits übertragen sein!
+<img width="748" height="387" alt="image" src="https://github.com/user-attachments/assets/81ed7a75-c362-40d1-9894-b6507f7eb8d8" />
+
+### Dateien verschieben
+Die Commits sind nun am richtigen Ort, aber die Dateien noch nicht.  
+Hierfür können wir die Commits einfach abändern.  
+(Alternativ kann man die Dateien einfach so verschieben und daraus einen riesen commit machen, der alles verschiebt.) 
+
+In Lazygit auf Schaltfläche 4 - "Commits" den **ersten** commit drücken in der eine Datei vorkommt.  
+Dann auf `e` Edit drücken.
+
+In einem weiteren Tab die Datei beliebig verschieben.
+
+Jetzt wieder in Lazygit auf Schaltfläche 2 - "Files" die änderungen mit Pfeiltasten und `LEERTASTE` übernehmen.  
+Sobald alles übernommen ist auf `SHIFT` + `a` drücken, um die Änderungen dem Commit anzuhängen (amend). Mit `ENTER` bestätigen.
+
+Um die Änderung jetzt endgültig anzuwenden `m` - "Rebase options" und dann `c` continue drücken.
+
+Falls es zu merge errors kommt, die fehlerhafte Teile aus den Dateien entfernen, und wieder mit `SHIFT` + `a` den Commit amenden.
+
+Die Dateien sollten jetzt an ihrem neuen Ort sein, und der Commit Verlauf sei derselbe!
+
+## Tipps
 Statt die `projectctl.bash` zu nutzen kann man zum debuggen genauso gut im Paket-Ordner `docker compose up` usw machen.  
 Alle Pakete sind ihre eigene Docker Projekte. 
 Die `projectctl.bash` macht das intern genauso, nur halt mit allen Paketen auf einmal.
