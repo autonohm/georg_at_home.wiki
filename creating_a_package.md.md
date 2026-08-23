@@ -393,7 +393,7 @@ Kommt noch - Permissions fehlen :)
 
 ## Commits aus altem Repo übernehmen
 
-> [!INFO]
+> [!NOTE]
 > Unwichtig für alle die kein git in ihrem Paket verwendet haben.
 
 > [!TIP]
@@ -418,7 +418,7 @@ git checkout oldrepo/HEAD
 Jetzt sind die alten Commits im neuen Repo drin.
 ```
 lazygit
-```
+```  
 <img width="741" height="391" alt="image" src="https://github.com/user-attachments/assets/eca09976-5644-46eb-b8e3-92e0c70312c0" />
 
 ### Commits übertragen
@@ -426,7 +426,7 @@ In Lazygit auf die Schaltfläche 4 - "Commits" navigieren.
 Dann mit `SHIFT` + Pfeiltasten alle Commits anwählen  
 und mit `SHIFT` + `c` cherry-picken.
 
-Sollte so aussehen:
+Sollte so aussehen:  
 <img width="748" height="489" alt="image" src="https://github.com/user-attachments/assets/45bfe01e-85c5-4b9b-ad2a-e36688678476" />
 
 Jetzt auf die Schaltfläche 3 - "Local Branches" navigieren,  
@@ -434,7 +434,7 @@ und mit `LEERTASTE` zu dem `main` branch wechseln.
 Nun zurück auf die Schaltfläche 4 - "Commits",
 und mit `SHIFT` + `v` die commits oben rein pasten. Mit `ENTER` bestätigen.
 
-Jetzt sollten die Commits übertragen sein!
+Jetzt sollten die Commits übertragen sein!  
 <img width="748" height="387" alt="image" src="https://github.com/user-attachments/assets/81ed7a75-c362-40d1-9894-b6507f7eb8d8" />
 
 ### Dateien verschieben
@@ -457,7 +457,7 @@ Falls es zu merge errors kommt, die fehlerhafte Teile aus den Dateien entfernen,
 Die Dateien sollten jetzt an ihrem neuen Ort sein, und der Commit Verlauf sei derselbe!
 
 ## Tipps
-Statt die `projectctl.bash` zu nutzen kann man zum debuggen genauso gut im Paket-Ordner `docker compose up` usw machen.  
-Alle Pakete sind ihre eigene Docker Projekte. 
-Die `projectctl.bash` macht das intern genauso, nur halt mit allen Paketen auf einmal.
+- Statt die `projectctl.bash` zu nutzen kann man zum debuggen genauso gut im Paket-Ordner `docker compose up` usw machen.  
+  Alle Pakete sind ihre eigene Docker Projekte. 
+  (Die `projectctl.bash` macht das intern genauso, nur halt mit allen Paketen auf einmal.)
 
