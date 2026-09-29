@@ -57,4 +57,4 @@ Hier sind 2 Pakete: barebones & mit_allem, plus das systemrelevante docker_base_
 > `./projectctl.bash up` `./projectctl.bash down` `./projectctl.bash build` `./projectctl.bash logs` und weitere (schau mit `./projectctl.bash help`)
 
 > [!TIP]
-> In dem Tutorial [Creating a package](./creating_a_package.md) wird schritt für schritt anhand Beispiele ein Paket erstellt.
+> In dem Tutorial [Creating a package](./creating_a_package) wird schritt für schritt anhand Beispiele ein Paket erstellt.
